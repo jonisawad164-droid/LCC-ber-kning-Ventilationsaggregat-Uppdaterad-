@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LCC Ventilation">
+<meta name="theme-color" content="#1e4a7a">
+<title>LCC-beräkning – Ventilationsaggregat</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f4f8;color:#1a1a1a;padding-bottom:80px}
+.topbar{background:#1e4a7a;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:100}
+.topbar h1{font-size:16px;font-weight:700;margin-bottom:1px}
+.topbar p{font-size:11px;color:#a8c8e0}
+.tabs{display:flex;overflow-x:auto;background:#163d66;gap:2px;padding:6px 8px;scrollbar-width:none;position:sticky;top:50px;z-index:99}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;padding:7px 14px;font-size:12px;font-weight:600;color:#a8c8e0;border-radius:8px;cursor:pointer;white-space:nowrap;border:none;background:transparent}
+.tab.active{background:#fff;color:#1e4a7a}
+.page{display:none;padding:12px}
+.page.active{display:block}
+.card{background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,0.08)}
+.card-title{font-size:12px;font-weight:700;color:#1e4a7a;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.5px}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f0f0f0}
+.row:last-child{border-bottom:none}
+.row label{font-size:14px;color:#333;flex:1;line-height:1.3}
+.row input,.row select{padding:7px 10px;font-size:14px;border:1px solid #ddd;border-radius:8px;background:#f8f9fa;color:#1a1a1a;-webkit-appearance:none}
+.row input[type=number],.row input[type=text]{width:110px;text-align:right}
+.row select{min-width:140px}
+.row input:focus,.row select:focus{outline:2px solid #1e4a7a;background:#fff}
+.unit{font-size:12px;color:#888;min-width:32px}
+.aggr-wrap{background:#fff;border-radius:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,0.08);overflow:hidden}
+.aggr-hdr{background:#1e4a7a;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+.aggr-hdr-title{font-size:14px;font-weight:700}
+.aggr-del{background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}
+.side-by-side{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #f0f0f0}
+.side-col{padding:10px 12px}
+.side-col:first-child{border-right:1px solid #f0f0f0}
+.side-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;padding:4px 8px;border-radius:6px;text-align:center}
+.side-bef .side-label{background:#fff3cd;color:#7d4e00}
+.side-ny .side-label{background:#d4edda;color:#155724}
+.side-row{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #f5f5f5}
+.side-row:last-child{border-bottom:none}
+.side-row label{font-size:12px;color:#555;flex:1;line-height:1.3}
+.side-row input{width:80px;padding:6px 8px;font-size:13px;text-align:right;border:1px solid #ddd;border-radius:7px;background:#f8f9fa;-webkit-appearance:none}
+.side-row input:focus{outline:2px solid #1e4a7a;background:#fff}
+.side-row .unit{font-size:11px;color:#888;min-width:28px}
+.drift-grid{padding:10px 12px}
+.drift-grid-title{font-size:12px;font-weight:700;color:#1e4a7a;margin-bottom:8px}
+.drift-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:10px}
+.drift-day{text-align:center}
+.drift-day label{font-size:10px;color:#888;display:block;margin-bottom:3px;font-weight:600}
+.drift-day input{width:100%;padding:5px 2px;font-size:13px;text-align:center;border:1px solid #ddd;border-radius:7px;background:#f8f9fa;-webkit-appearance:none}
+.drift-day input:focus{outline:2px solid #1e4a7a;background:#fff}
+.drift-sum{font-size:13px;color:#1e4a7a;font-weight:700;margin-bottom:10px}
+.add-aggr-btn{width:100%;padding:12px;background:#fff;border:2px dashed #1e4a7a;border-radius:14px;color:#1e4a7a;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:12px}
+.res-compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.res-col{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,0.08)}
+.res-col-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;text-align:center;padding:4px;border-radius:6px}
+.res-col-bef .res-col-title{background:#fff3cd;color:#7d4e00}
+.res-col-ny .res-col-title{background:#d4edda;color:#155724}
+.res-item{padding:6px 0;border-bottom:1px solid #f0f0f0;text-align:center}
+.res-item:last-child{border-bottom:none}
+.res-val{font-size:18px;font-weight:700;color:#1e4a7a}
+.res-lbl{font-size:11px;color:#888;margin-top:1px}
+.payoff-card{background:#1e4a7a;color:#fff;border-radius:14px;padding:16px;text-align:center;margin-bottom:12px}
+.payoff-val{font-size:36px;font-weight:700;margin:6px 0}
+.payoff-lbl{font-size:13px;color:#a8c8e0}
+.payoff-ok{color:#4fc3a1}
+.payoff-bad{color:#ff6b6b}
+.res-table{width:100%;border-collapse:collapse;font-size:13px}
+.res-table th{background:#e8f0f8;padding:8px;text-align:left;font-weight:700;color:#1e4a7a;border:1px solid #ddd}
+.res-table td{padding:7px 8px;border:1px solid #ddd;vertical-align:top}
+.res-table td.num{text-align:right;font-weight:600}
+.res-table tr.subtot td{background:#f8f9fa;font-weight:700}
+.res-table tr.tot td{background:#1e4a7a;color:#fff;font-weight:700}
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e0e0e0;padding:8px 16px;display:flex;gap:6px;z-index:98}
+.stat{text-align:center;flex:1}
+.stat-n{font-size:15px;font-weight:700;color:#1e4a7a}
+.stat-l{font-size:10px;color:#888}
+.note{font-size:12px;color:#888;font-style:italic;padding:4px 0 8px;line-height:1.5}
+.warn{background:#fff3cd;border-left:3px solid #e0a000;padding:8px 10px;border-radius:0 8px 8px 0;font-size:13px;color:#7d4e00;margin-bottom:10px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>LCC-beräkning – Ventilationsaggregat</h1>
+  <p>Befintligt vs Nytt | Norrland klimatdata</p>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showPage('indata',this)">Indata</button>
+  <button class="tab" onclick="showPage('aggregat',this)">Aggregat</button>
+  <button class="tab" onclick="showPage('resultat',this)">Resultat</button>
+</div>
+
+<!-- INDATA -->
+<div id="page-indata" class="page active">
+  <div class="card">
+    <div class="card-title">Projektinformation</div>
+    <div class="row"><label>Projekt</label><input type="text" id="i_proj" placeholder="Projektnamn" oninput="calc()"></div>
+    <div class="row"><label>Handläggare</label><input type="text" id="i_hand" placeholder="Namn" oninput="calc()"></div>
+    <div class="row"><label>Referensnummer</label><input type="text" id="i_ref" placeholder="–" oninput="calc()"></div>
+    <div class="row"><label>Datum</label><input type="date" id="i_datum" oninput="calc()"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Ort (klimatdata)</div>
+    <div class="row"><label>Välj ort</label>
+      <select id="i_ort" onchange="calc()" style="min-width:180px">
+        <option value="">Välj ort...</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Benämningar</div>
+    <div class="row"><label>Befintlig anläggning</label><input type="text" id="i_ben_bef" value="Befintligt" oninput="calc()"></div>
+    <div class="row"><label>Ny anläggning</label><input type="text" id="i_ben_ny" value="Nytt" oninput="calc()"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Prisbild</div>
+    <div class="row"><label>Elpris</label><input type="number" id="i_elpris" value="1.5" step="0.1" oninput="calc()"><span class="unit">kr/kWh</span></div>
+    <div class="row"><label>Värmepris</label><input type="number" id="i_vpris" value="1.0" step="0.1" oninput="calc()"><span class="unit">kr/kWh</span></div>
+    <div class="row"><label>Real elprisökning</label><input type="number" id="i_el_okn" value="2" step="0.5" oninput="calc()"><span class="unit">%/år</span></div>
+    <div class="row"><label>Real värmeprisökning</label><input type="number" id="i_vp_okn" value="5" step="0.5" oninput="calc()"><span class="unit">%/år</span></div>
+    <div class="row"><label>Real kalkylränta</label><input type="number" id="i_kalkyl" value="5.5" step="0.5" oninput="calc()"><span class="unit">%</span></div>
+    <div class="row"><label>Brukstid</label><input type="number" id="i_bruk" value="1" step="1" min="1" max="30" oninput="calc()"><span class="unit">år</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Åtgärdskostnad</div>
+    <div class="row"><label>Kostnad befintligt</label><input type="number" id="i_atg_bef" value="70000" step="1000" oninput="calc()"><span class="unit">kr</span></div>
+    <div class="row"><label>Kostnad nytt aggregat</label><input type="number" id="i_atg_ny" value="410000" step="1000" oninput="calc()"><span class="unit">kr</span></div>
+  </div>
+</div>
+
+<!-- AGGREGAT -->
+<div id="page-aggregat" class="page">
+  <div class="note" style="padding:0 0 8px">Fyll i befintligt och nytt aggregat sida vid sida. Drifttid anges per veckodag.</div>
+  <div id="aggr-list"></div>
+  <button class="add-aggr-btn" onclick="addAggregat()">+ Lägg till aggregat</button>
+</div>
+
+<!-- RESULTAT -->
+<div id="page-resultat" class="page">
+  <div id="res-content"><div class="card" style="text-align:center;color:#888;padding:24px">Fyll i indata och aggregat för att se resultat.</div></div>
+</div>
+
+<div class="bottom-bar">
+  <div class="stat"><div class="stat-n" id="sb_el_bef">–</div><div class="stat-l">El bef kWh/år</div></div>
+  <div class="stat"><div class="stat-n" id="sb_el_ny">–</div><div class="stat-l">El nytt kWh/år</div></div>
+  <div class="stat"><div class="stat-n" id="sb_payoff">–</div><div class="stat-l">Pay-off år</div></div>
+</div>
+
+<script>
+const KLIMAT = {
+  "Abelvattnet Aut": [-9.7999, -10.1390, -7.2684, -2.7105, 2.4776, 7.5743, 11.1575, 9.7823, 5.4898, -0.2289, -5.1966, -8.0471],
+  "Ammarnäs": [-10.8574, -10.5876, -6.2673, -0.8212, 4.7497, 10.0326, 13.1410, 11.3377, 6.7237, 0.5155, -5.8635, -8.8675],
+  "Bjuröklubb": [-5.1763, -6.0721, -2.8986, 1.2224, 6.4918, 11.8441, 15.5349, 14.6950, 10.1179, 4.4220, 0.2067, -2.6792],
+  "Bjuröklubb A": [-5.1258, -6.0099, -2.7929, 1.3479, 6.5620, 11.8406, 15.4879, 14.6590, 10.0887, 4.5058, 0.2144, -2.6782],
+  "Blaikliden": [-9.0980, -9.1838, -5.8066, -0.7120, 4.7353, 9.7971, 12.7861, 10.7988, 6.1979, 0.2856, -4.8595, -7.6597],
+  "Boksjö": [-9.2861, -9.4945, -5.9150, -0.9023, 4.4175, 9.4342, 12.5543, 10.8878, 6.4867, 0.6480, -4.4770, -7.4518],
+  "Buresjön A": [-10.9980, -10.6326, -5.9525, -0.0662, 5.7835, 11.2549, 14.1145, 12.0310, 7.0653, 0.5039, -5.8445, -9.1750],
+  "Bygdsiljum": [-6.8578, -7.1346, -3.4156, 1.5501, 7.3730, 12.5136, 15.6694, 14.0453, 9.0567, 3.0495, -1.6920, -4.7072],
+  "Danasjö": [-8.6873, -8.7153, -5.8859, -1.4769, 3.7917, 9.2357, 12.3856, 10.5077, 5.6963, -0.4242, -4.8275, -7.0200],
+  "Dikanäs": [-9.6336, -9.5488, -5.7747, -0.5052, 5.0388, 10.1343, 13.0811, 11.2257, 6.5962, 0.4339, -4.9773, -7.9274],
+  "Dikanäs Skansnäs": [-10.0013, -9.9064, -6.0920, -0.7371, 4.8568, 9.8741, 12.7517, 10.8770, 6.2884, 0.1970, -5.3617, -8.3082],
+  "Fredrika": [-9.5789, -9.2727, -4.6251, 1.0645, 7.1371, 12.1975, 14.8883, 12.9563, 8.0303, 1.6852, -3.8735, -7.7872],
+  "Fredrika A": [-8.2384, -8.0921, -3.9079, 1.3915, 7.1813, 12.1306, 14.8748, 13.0076, 8.1984, 1.9773, -3.1983, -6.6138],
+  "Furuögrund": [-6.7898, -7.2961, -3.4598, 1.4296, 7.0926, 12.4856, 15.8001, 14.3140, 9.4691, 3.4906, -1.3384, -4.4549],
+  "Fällfors": [-8.0415, -8.0162, -4.0717, 1.0644, 7.0216, 12.1987, 15.1081, 13.1461, 8.0425, 1.8894, -3.0425, -5.9772],
+  "Fällfors Mo": [-8.2969, -8.3505, -4.2253, 1.0845, 7.1087, 12.3449, 15.2539, 13.3046, 8.1392, 1.8565, -3.2083, -6.1789],
+  "Gielas A": [-10.4395, -10.3266, -6.7348, -1.3262, 4.0452, 8.9932, 11.9154, 10.3143, 6.1417, 0.3344, -5.4586, -8.6792],
+  "Gunnarn": [-10.1915, -9.8454, -4.8483, 1.0905, 7.0138, 12.1772, 14.9802, 12.9055, 7.8986, 1.4265, -4.6063, -8.1552],
+  "Gunnarn A": [-9.8885, -9.6554, -4.7497, 1.0908, 6.9927, 12.1460, 14.9631, 12.9002, 7.9442, 1.5304, -4.4067, -7.9206],
+  "Hemavan": [-9.0023, -9.2839, -5.8378, -0.9160, 4.2206, 9.1209, 12.1894, 10.7301, 6.5221, 0.9179, -4.1710, -7.2568],
+  "Hemavan Flygplats": [-9.1159, -9.3990, -5.9279, -0.8827, 4.4674, 9.4601, 12.6162, 11.1640, 6.8674, 1.1718, -4.1495, -7.1363],
+  "Hemavan-Gierevarto A": [-8.0897, -8.5725, -6.5499, -2.6381, 2.0887, 7.2397, 10.6927, 9.3876, 5.0175, -0.6062, -4.6565, -6.6213],
+  "Holmögadd A": [-3.1843, -4.6901, -2.2799, 1.3663, 5.9378, 11.3141, 15.5603, 15.3708, 11.1500, 5.7882, 1.9314, -0.6870],
+  "Holmön A": [-4.4523, -5.4446, -2.4904, 1.8284, 6.9458, 12.2672, 16.0729, 15.2750, 10.7256, 5.0968, 0.8980, -2.1084],
+  "Hällnäs-Lund": [-8.8933, -8.5999, -4.1010, 1.4511, 7.5638, 12.5620, 15.3680, 13.4430, 8.4035, 2.0423, -3.3153, -6.7438],
+  "Högland": [-8.8016, -8.6007, -4.6472, 0.6750, 6.1930, 11.1500, 14.0015, 12.1368, 7.3827, 1.4249, -3.8060, -7.1691],
+  "Hökmarksberget V": [-5.8719, -6.3485, -2.6775, 2.0170, 7.6150, 12.9163, 16.2659, 14.8272, 9.8643, 3.7688, -0.8246, -3.7030],
+  "Idvattnet": [-10.4701, -10.0400, -5.2729, 0.7109, 6.7373, 11.6442, 14.2581, 12.3457, 7.4786, 1.0881, -4.6650, -8.5678],
+  "Järnäsklubb A": [-4.0616, -4.9331, -1.9854, 1.9225, 7.0523, 12.2000, 15.8891, 15.0645, 10.7469, 5.0764, 0.8100, -2.0528],
+  "Klimpfjäll": [-8.3951, -8.7554, -6.0130, -1.5826, 3.4108, 8.4726, 11.7206, 10.3046, 5.9100, 0.2663, -4.4428, -6.8587],
+  "Klutmark": [-7.3728, -7.6920, -3.6800, 1.4975, 7.4155, 12.7657, 15.9490, 14.2273, 9.2348, 2.9713, -1.9738, -5.0863],
+  "Kroksjö": [-7.5459, -7.8072, -4.6803, 0.1845, 5.8148, 10.8740, 13.7131, 11.8999, 7.0724, 0.8587, -3.7064, -6.0726],
+  "Laxbäcken": [-9.9150, -9.7778, -5.2222, 0.5051, 6.2441, 11.4141, 14.2166, 12.3499, 7.6404, 1.5479, -3.9286, -7.8235],
+  "Lycksele A": [-9.9305, -9.6379, -4.6797, 1.3919, 7.5715, 12.7015, 15.4722, 13.2907, 8.1820, 1.7438, -4.0153, -7.8183],
+  "Långvattnet": [-9.9083, -9.9189, -5.3815, -0.0866, 5.7227, 10.9199, 13.7976, 11.7110, 7.1441, 0.9310, -4.7646, -8.0994],
+  "Lövånger": [-6.2732, -6.8419, -3.1992, 1.4901, 7.0179, 12.1360, 15.4993, 14.1838, 9.4787, 3.8256, -0.6791, -3.8507],
+  "Malå": [-10.4484, -10.2397, -5.4974, 0.4819, 6.6624, 12.2662, 15.1710, 13.1623, 8.0903, 1.4776, -4.6545, -8.2480],
+  "Malå-Brännan A": [-9.5386, -9.2058, -4.9836, 0.5315, 6.2915, 11.5897, 14.4583, 12.4439, 7.4811, 1.0571, -4.4960, -7.5825],
+  "Marsliden": [-8.4944, -8.5588, -5.2964, -0.4321, 4.7314, 9.7657, 12.7609, 11.1404, 6.7211, 0.9625, -4.1060, -6.8683],
+  "Myrheden": [-10.9471, -10.7475, -5.8540, 0.3064, 6.5964, 11.9824, 14.8312, 12.7664, 7.6351, 0.8258, -5.0654, -8.5411],
+  "Nordmaling": [-5.4110, -6.0351, -2.4600, 2.1462, 7.3673, 12.4767, 15.7360, 14.6167, 10.0800, 4.2229, -0.2128, -3.4048],
+  "Norsjö": [-9.5024, -9.3938, -4.9603, 0.9150, 6.9933, 12.1230, 14.9745, 12.8638, 7.7252, 1.2764, -4.1347, -7.3737],
+  "Norsjö A": [-8.9081, -8.7647, -4.5736, 0.7801, 6.7806, 11.9958, 14.8154, 12.7781, 7.8502, 1.5898, -3.7213, -6.8634],
+  "Petisträsk A": [-9.4675, -9.4827, -4.9840, 0.9514, 7.2445, 12.4786, 15.3031, 13.4073, 8.2190, 1.7228, -3.6207, -7.3384],
+  "Pite-Rönnskär A": [-6.2402, -7.1660, -3.5980, 0.6303, 5.8700, 11.5456, 15.3364, 14.3631, 9.8724, 4.0483, -0.6678, -3.7024],
+  "Risträsk V": [-8.0290, -8.2358, -4.8390, 0.0123, 5.4341, 10.3873, 13.3332, 11.4162, 6.4973, 0.4428, -4.1062, -6.5698],
+  "Röbäcksdalen": [-5.7309, -6.1815, -2.5802, 2.1231, 7.6378, 12.7796, 16.0878, 14.7573, 9.9966, 4.0970, -0.4328, -3.5829],
+  "Saxnäs V": [-8.7768, -8.8746, -5.6030, -0.6294, 4.6069, 9.9651, 13.1540, 11.4952, 6.9182, 0.9474, -4.2692, -7.0245],
+  "Skellefteå": [-6.7065, -7.0547, -3.0973, 1.9679, 7.7879, 13.2403, 16.4942, 14.8446, 9.8575, 3.7159, -1.1920, -4.3293],
+  "Skellefteå Flygplats": [-7.2365, -7.4125, -3.2887, 1.9512, 8.0377, 13.3411, 16.4073, 14.7553, 9.6318, 3.4118, -1.5822, -4.8859],
+  "Sorsele": [-11.6033, -11.3343, -6.0839, 0.3376, 6.2156, 11.6777, 14.5520, 12.5345, 7.4596, 0.8048, -5.9101, -9.5668],
+  "Stekenjokk A": [-8.9769, -9.5751, -7.6518, -3.9869, 0.5522, 5.6158, 9.3287, 8.0466, 3.6357, -1.8447, -5.5835, -7.5863],
+  "Stensele": [-9.9385, -9.6778, -4.8658, 0.8321, 6.6371, 11.6371, 14.4933, 12.5717, 7.7106, 1.4147, -4.2042, -7.8689],
+  "Storliden": [-8.6080, -8.4790, -4.5908, 0.6558, 6.5452, 11.7631, 14.7211, 12.5475, 7.4301, 1.1937, -3.8004, -6.7162],
+  "Tegelträsk": [-8.1656, -7.9875, -4.1588, 0.9257, 6.6113, 11.4483, 14.2325, 12.2878, 7.4047, 1.2685, -3.4523, -6.7590],
+  "Tärnaby": [-9.3083, -9.6901, -6.4351, -1.5696, 3.6677, 8.7031, 11.9133, 10.4665, 6.1183, 0.3027, -4.7830, -7.5811],
+  "Ulvoberg": [-8.7391, -8.8422, -5.1969, 0.1426, 5.8001, 10.7672, 13.6580, 11.5542, 6.6805, 0.3596, -4.5337, -7.1084],
+  "Umeå": [-5.5964, -6.0452, -2.4525, 2.2784, 7.8183, 13.0098, 16.3769, 15.0140, 10.2127, 4.2938, -0.2854, -3.4079],
+  "Umeå Flygplats": [-6.1848, -6.5218, -2.7484, 2.1497, 7.8088, 12.9081, 16.0401, 14.5264, 9.7382, 3.7181, -0.8073, -4.1132],
+  "Ursviken": [-6.9323, -7.3610, -3.3464, 1.8554, 7.8764, 13.3654, 16.7171, 15.1229, 10.0943, 3.8085, -1.2082, -4.4824],
+  "Vilhelmina A": [-10.3113, -9.9653, -5.4137, 0.6784, 6.6299, 11.5861, 14.3319, 12.3152, 7.3960, 0.9388, -4.7334, -8.5812],
+  "Vindel-Björkheden": [-12.3819, -11.9131, -6.8421, -0.7328, 5.0249, 10.3989, 13.4422, 11.6050, 6.8140, 0.2759, -6.5887, -10.2218],
+  "Vindel-Storsjö": [-10.9594, -10.7776, -6.1669, -0.3520, 5.4509, 10.8752, 13.9611, 12.1361, 7.2393, 0.7125, -5.5978, -8.8802],
+  "Vindeln-Sunnansjönäs": [-7.4044, -7.3612, -3.3438, 1.8367, 7.6822, 12.5651, 15.4117, 13.5540, 8.5658, 2.4201, -2.4372, -5.3827],
+  "Vännäs": [-7.1867, -7.6886, -3.6727, 1.4362, 7.1377, 12.2502, 15.4286, 14.0315, 9.3352, 3.1844, -1.6673, -5.0620],
+  "Västanträsk": [-7.2248, -7.3693, -3.5007, 1.6042, 7.6363, 12.7447, 15.6920, 13.8793, 8.8796, 2.6925, -2.1028, -5.0578],
+  "Yxsjö": [-9.5321, -9.2588, -4.9503, 0.7747, 6.6859, 11.6701, 14.4128, 12.4478, 7.5286, 1.1709, -4.1415, -7.7191],
+  "Åsele": [-8.9197, -8.4941, -4.0347, 1.7890, 7.6671, 12.4827, 15.2445, 13.3347, 8.3415, 1.8737, -3.4666, -7.2177],
+  "Åsele A": [-9.9664, -9.6140, -4.9763, 0.9926, 7.0354, 11.8334, 14.5094, 12.5202, 7.6251, 1.2992, -4.0964, -8.1327],
+};
+
+const ORTER = ["Abelvattnet Aut", "Ammarnäs", "Bjuröklubb", "Bjuröklubb A", "Blaikliden", "Boksjö", "Buresjön A", "Bygdsiljum", "Danasjö", "Dikanäs", "Dikanäs Skansnäs", "Fredrika", "Fredrika A", "Furuögrund", "Fällfors", "Fällfors Mo", "Gielas A", "Gunnarn", "Gunnarn A", "Hemavan", "Hemavan Flygplats", "Hemavan-Gierevarto A", "Holmögadd A", "Holmön A", "Hällnäs-Lund", "Högland", "Hökmarksberget V", "Idvattnet", "Järnäsklubb A", "Klimpfjäll", "Klutmark", "Kroksjö", "Laxbäcken", "Lycksele A", "Långvattnet", "Lövånger", "Malå", "Malå-Brännan A", "Marsliden", "Myrheden", "Nordmaling", "Norsjö", "Norsjö A", "Petisträsk A", "Pite-Rönnskär A", "Risträsk V", "Röbäcksdalen", "Saxnäs V", "Skellefteå", "Skellefteå Flygplats", "Sorsele", "Stekenjokk A", "Stensele", "Storliden", "Tegelträsk", "Tärnaby", "Ulvoberg", "Umeå", "Umeå Flygplats", "Ursviken", "Vilhelmina A", "Vindel-Björkheden", "Vindel-Storsjö", "Vindeln-Sunnansjönäs", "Vännäs", "Västanträsk", "Yxsjö", "Åsele", "Åsele A"];
+
+const DAGAR = [31,28,31,30,31,30,31,31,30,31,30,31];
+var aggrCount = 0;
+var aggrIds = [];
+
+// Populate ort dropdown
+window.addEventListener('DOMContentLoaded', function() {
+  var sel = document.getElementById('i_ort');
+  ORTER.forEach(function(o) {
+    var opt = document.createElement('option');
+    opt.value = o; opt.textContent = o;
+    if(o === 'Umeå Flygplats') opt.selected = true;
+    sel.appendChild(opt);
+  });
+  addAggregat();
+  calc();
+});
+
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.getElementById('page-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='resultat') renderResultat();
+}
+
+function addAggregat() {
+  aggrCount++;
+  var id = 'a' + aggrCount;
+  aggrIds.push(id);
+  var div = document.createElement('div');
+  div.className = 'aggr-wrap';
+  div.id = 'aggr-'+id;
+  div.innerHTML = aggrHTML(id, aggrCount);
+  document.getElementById('aggr-list').appendChild(div);
+  calc();
+}
+
+function delAggregat(id) {
+  var el = document.getElementById('aggr-'+id);
+  if(el) el.remove();
+  aggrIds = aggrIds.filter(function(x){return x!==id;});
+  calc();
+}
+
+function aggrHTML(id, num) {
+  return '<div class="aggr-hdr"><span class="aggr-hdr-title">Aggregat ' + num + '</span><button class="aggr-del" onclick="delAggregat(\'' + id + '\')">Ta bort</button></div>' +
+  '<div style="padding:10px 12px 0"><div class="row"><label style="font-size:13px">Beteckning</label><input type="text" id="' + id + '_namn" value="LA' + num + '" placeholder="LA01" oninput="calc()" style="width:90px;text-align:left"></div></div>' +
+  '<div class="side-by-side">' +
+  '<div class="side-col side-bef">' +
+  '<div class="side-label">Befintligt</div>' +
+  '<div class="side-row"><label>Luftflöde</label><input type="number" id="' + id + '_bef_q" value="0.7" step="0.01" oninput="calc()"><span class="unit">m³/s</span></div>' +
+  '<div class="side-row"><label>SFP</label><input type="number" id="' + id + '_bef_sfp" value="5.6" step="0.1" oninput="calc()"><span class="unit">kW/(m³/s)</span></div>' +
+  '<div class="side-row"><label>Tillufttemp</label><input type="number" id="' + id + '_bef_tt" value="18" step="0.5" oninput="calc()"><span class="unit">°C</span></div>' +
+  '<div class="side-row"><label>Frånlufttemp</label><input type="number" id="' + id + '_bef_ft" value="20" step="0.5" oninput="calc()"><span class="unit">°C</span></div>' +
+  '<div class="side-row"><label>VVX-verkn.</label><input type="number" id="' + id + '_bef_vvx" value="0.66" step="0.01" min="0" max="1" oninput="calc()"><span class="unit">0–1</span></div>' +
+  '</div>' +
+  '<div class="side-col side-ny">' +
+  '<div class="side-label">Nytt</div>' +
+  '<div class="side-row"><label>Luftflöde</label><input type="number" id="' + id + '_ny_q" value="0.7" step="0.01" oninput="calc()"><span class="unit">m³/s</span></div>' +
+  '<div class="side-row"><label>SFP</label><input type="number" id="' + id + '_ny_sfp" value="1.5" step="0.1" oninput="calc()"><span class="unit">kW/(m³/s)</span></div>' +
+  '<div class="side-row"><label>Tillufttemp</label><input type="number" id="' + id + '_ny_tt" value="18" step="0.5" oninput="calc()"><span class="unit">°C</span></div>' +
+  '<div class="side-row"><label>Frånlufttemp</label><input type="number" id="' + id + '_ny_ft" value="20" step="0.5" oninput="calc()"><span class="unit">°C</span></div>' +
+  '<div class="side-row"><label>VVX-verkn.</label><input type="number" id="' + id + '_ny_vvx" value="0.85" step="0.01" min="0" max="1" oninput="calc()"><span class="unit">0–1</span></div>' +
+  '</div>' +
+  '</div>' +
+  '<div class="drift-grid">' +
+  '<div class="drift-grid-title">Drifttid per veckodag (timmar)</div>' +
+  '<div class="drift-days">' +
+  '<div class="drift-day"><label>Mån</label><input type="number" id="' + id + '_d0" value="8" step="0.5" min="0" max="24" oninput="updDrift(\'' + id + '\')"></div>' +
+  '<div class="drift-day"><label>Tis</label><input type="number" id="' + id + '_d1" value="8" step="0.5" min="0" max="24" oninput="updDrift(\'' + id + '\')"></div>' +
+  '<div class="drift-day"><label>Ons</label><input type="number" id="' + id + '_d2" value="8" step="0.5" min="0" max="24" oninput="updDrift(\'' + id + '\')"></div>' +
+  '<div class="drift-day"><label>Tor</label><input type="number" id="' + id + '_d3" value="8" step="0.5" min="0" max="24" oninput="updDrift(\'' + id + '\')"></div>' +
+  '<div class="drift-day"><label>Fre</label><input type="number" id="' + id + '_d4" value="8" step="0.5" min="0" max="24" oninput="updDrift(\'' + id + '\')"></div>' +
+  '<div class="drift-day"><label>Lör</label><input type="number" id="' + id + '_d5" value="0" step="0.5" min="0" max="24" oninput="updDrift(\'' + id + '\')"></div>' +
+  '<div class="drift-day"><label>Sön</label><input type="number" id="' + id + '_d6" value="0" step="0.5" min="0" max="24" oninput="updDrift(\'' + id + '\')"></div>' +
+  '</div>' +
+  '<div class="row" style="padding:6px 0"><label style="font-size:13px">Driftsveckor per år</label><input type="number" id="' + id + '_veckor" value="52" step="1" min="1" max="52" oninput="updDrift(\'' + id + '\')"><span class="unit">v/år</span></div>' +
+  '<div class="drift-sum" id="' + id + '_drift_sum">Total drifttid: 40 h/vecka × 52 v = 2 080 h/år</div>' +
+  '</div>';
+}
+
+function updDrift(id) {
+  var h_vecka = 0;
+  for(var i=0;i<7;i++) h_vecka += parseFloat(document.getElementById(id+'_d'+i).value)||0;
+  var veckor = parseFloat(document.getElementById(id+'_veckor').value)||52;
+  var h_ar = Math.round(h_vecka * veckor);
+  document.getElementById(id+'_drift_sum').textContent = 
+    'Total drifttid: ' + h_vecka.toFixed(1) + ' h/vecka × ' + veckor + ' v = ' + h_ar.toLocaleString('sv-SE') + ' h/år';
+  calc();
+}
+
+function getDrift(id) {
+  var h_vecka = 0;
+  for(var i=0;i<7;i++) h_vecka += parseFloat(document.getElementById(id+'_d'+i).value)||0;
+  var veckor = parseFloat(document.getElementById(id+'_veckor').value)||52;
+  return h_vecka * veckor; // h/år
+}
+
+function n(id) { var el=document.getElementById(id); return el ? (parseFloat(el.value)||0) : 0; }
+
+function calcVarme(q, vvx, T_till, T_fran, h_ar, klimat_temps) {
+  var h_dag_medel = h_ar / 365;
+  var total = 0;
+  var rho=1.2, cp=1005;
+  for(var m=0;m<12;m++) {
+    var T_ute = klimat_temps[m];
+    var T_after = T_ute + vvx * (T_fran - T_ute);
+    var delta = T_till - T_after;
+    if(delta > 0) {
+      total += rho * q * DAGAR[m] * h_dag_medel * cp * delta / 1000;
+    }
+  }
+  return total;
+}
+
+function calcSNV(pris, pris_okn_pct, kalkyl_pct, brukstid) {
+  var r = kalkyl_pct/100 - pris_okn_pct/100;
+  if(brukstid <= 1) return pris / (1 + r);
+  // Nuvärdesumma for n år
+  var sum = 0;
+  var faktor = (1 + pris_okn_pct/100) / (1 + kalkyl_pct/100);
+  var f = faktor;
+  for(var t=0;t<brukstid;t++) { sum += f; f *= faktor; }
+  return pris * sum / brukstid; // per år
+}
+
+var lastResult = null;
+
+function calc() {
+  var ort = document.getElementById('i_ort').value;
+  if(!ort || !KLIMAT[ort]) { document.getElementById('sb_payoff').textContent='–'; return; }
+  var temps = KLIMAT[ort];
+  var elpris = n('i_elpris'), vpris = n('i_vpris');
+  var el_okn = n('i_el_okn'), vp_okn = n('i_vp_okn');
+  var kalkyl = n('i_kalkyl'), brukstid = n('i_bruk')||1;
+  var snv_el = calcSNV(elpris, el_okn, kalkyl, brukstid);
+  var snv_vp = calcSNV(vpris, vp_okn, kalkyl, brukstid);
+
+  var tot_el_bef=0, tot_vp_bef=0, tot_el_ny=0, tot_vp_ny=0;
+  var aggrRes = [];
+
+  aggrIds.forEach(function(id) {
+    var el = document.getElementById('aggr-'+id);
+    if(!el) return;
+    var navn = document.getElementById(id+'_namn').value || id;
+    var h_ar = getDrift(id);
+
+    // Befintligt
+    var q_bef=n(id+'_bef_q'), sfp_bef=n(id+'_bef_sfp');
+    var tt_bef=n(id+'_bef_tt'), ft_bef=n(id+'_bef_ft'), vvx_bef=n(id+'_bef_vvx');
+    var el_bef = q_bef * sfp_bef * h_ar;
+    var vp_bef = calcVarme(q_bef, vvx_bef, tt_bef, ft_bef, h_ar, temps);
+
+    // Nytt
+    var q_ny=n(id+'_ny_q'), sfp_ny=n(id+'_ny_sfp');
+    var tt_ny=n(id+'_ny_tt'), ft_ny=n(id+'_ny_ft'), vvx_ny=n(id+'_ny_vvx');
+    var el_ny = q_ny * sfp_ny * h_ar;
+    var vp_ny = calcVarme(q_ny, vvx_ny, tt_ny, ft_ny, h_ar, temps);
+
+    tot_el_bef+=el_bef; tot_vp_bef+=vp_bef;
+    tot_el_ny+=el_ny; tot_vp_ny+=vp_ny;
+
+    aggrRes.push({
+      namn:navn, h_ar:h_ar,
+      el_bef:el_bef, vp_bef:vp_bef,
+      el_ny:el_ny, vp_ny:vp_ny,
+      kostn_bef: el_bef*elpris + vp_bef*vpris,
+      kostn_ny: el_ny*elpris + vp_ny*vpris,
+      lcce_bef: el_bef*snv_el + vp_bef*snv_vp,
+      lcce_ny: el_ny*snv_el + vp_ny*snv_vp
+    });
+  });
+
+  var kostn_bef_tot = tot_el_bef*elpris + tot_vp_bef*vpris;
+  var kostn_ny_tot = tot_el_ny*elpris + tot_vp_ny*vpris;
+  var lcce_bef_tot = tot_el_bef*snv_el + tot_vp_bef*snv_vp;
+  var lcce_ny_tot = tot_el_ny*snv_el + tot_vp_ny*snv_vp;
+  var atg_bef = n('i_atg_bef'), atg_ny = n('i_atg_ny');
+  var payoff = kostn_bef_tot > kostn_ny_tot ? (atg_ny - atg_bef) / (kostn_bef_tot - kostn_ny_tot) : Infinity;
+
+  lastResult = {
+    aggrRes:aggrRes, ort:ort,
+    tot_el_bef:tot_el_bef, tot_vp_bef:tot_vp_bef,
+    tot_el_ny:tot_el_ny, tot_vp_ny:tot_vp_ny,
+    kostn_bef_tot:kostn_bef_tot, kostn_ny_tot:kostn_ny_tot,
+    lcce_bef_tot:lcce_bef_tot, lcce_ny_tot:lcce_ny_tot,
+    payoff:payoff, atg_bef:atg_bef, atg_ny:atg_ny,
+    snv_el:snv_el, snv_vp:snv_vp,
+    elpris:elpris, vpris:vpris
+  };
+
+  // Bottombar
+  document.getElementById('sb_el_bef').textContent = Math.round(tot_el_bef).toLocaleString('sv-SE');
+  document.getElementById('sb_el_ny').textContent = Math.round(tot_el_ny).toLocaleString('sv-SE');
+  document.getElementById('sb_payoff').textContent = isFinite(payoff) ? payoff.toFixed(1) : '–';
+}
+
+function fmt(v) { return Math.round(v).toLocaleString('sv-SE'); }
+function fmtDec(v,d) { return v.toFixed(d||1); }
+
+function renderResultat() {
+  if(!lastResult) return;
+  var r = lastResult;
+  var ben_bef = document.getElementById('i_ben_bef').value || 'Befintligt';
+  var ben_ny = document.getElementById('i_ben_ny').value || 'Nytt';
+  var besparing = r.kostn_bef_tot - r.kostn_ny_tot;
+  var payoffOk = isFinite(r.payoff) && r.payoff > 0;
+
+  var html = '';
+
+  // Pay-off
+  html += '<div class="payoff-card">';
+  html += '<div class="payoff-lbl">Pay-off tid</div>';
+  html += '<div class="payoff-val ' + (payoffOk?'payoff-ok':'payoff-bad') + '">' + (payoffOk ? fmtDec(r.payoff,1)+' år' : '–') + '</div>';
+  html += '<div class="payoff-lbl">Besparing ' + fmt(besparing) + ' kr/år  |  Ort: ' + r.ort + '</div>';
+  html += '</div>';
+
+  // Jämförelse totalblock
+  html += '<div class="res-compare">';
+  html += '<div class="res-col res-col-bef">';
+  html += '<div class="res-col-title">' + ben_bef + '</div>';
+  html += '<div class="res-item"><div class="res-val">' + fmt(r.tot_el_bef) + '</div><div class="res-lbl">Elenergi kWh/år</div></div>';
+  html += '<div class="res-item"><div class="res-val">' + fmt(r.tot_vp_bef) + '</div><div class="res-lbl">Värmeenergi kWh/år</div></div>';
+  html += '<div class="res-item"><div class="res-val">' + fmt(r.kostn_bef_tot) + '</div><div class="res-lbl">Driftkostnad kr/år</div></div>';
+  html += '<div class="res-item"><div class="res-val">' + fmt(r.lcce_bef_tot) + '</div><div class="res-lbl">LCCE kr</div></div>';
+  html += '</div>';
+  html += '<div class="res-col res-col-ny">';
+  html += '<div class="res-col-title">' + ben_ny + '</div>';
+  html += '<div class="res-item"><div class="res-val">' + fmt(r.tot_el_ny) + '</div><div class="res-lbl">Elenergi kWh/år</div></div>';
+  html += '<div class="res-item"><div class="res-val">' + fmt(r.tot_vp_ny) + '</div><div class="res-lbl">Värmeenergi kWh/år</div></div>';
+  html += '<div class="res-item"><div class="res-val">' + fmt(r.kostn_ny_tot) + '</div><div class="res-lbl">Driftkostnad kr/år</div></div>';
+  html += '<div class="res-item"><div class="res-val">' + fmt(r.lcce_ny_tot) + '</div><div class="res-lbl">LCCE kr</div></div>';
+  html += '</div></div>';
+
+  // Per aggregat
+  if(r.aggrRes.length > 1) {
+    html += '<div class="card"><div class="card-title">Per aggregat</div>';
+    html += '<table class="res-table"><tr><th>Aggregat</th><th>Drifttid</th><th>' + ben_bef + ' kr/år</th><th>' + ben_ny + ' kr/år</th><th>Besparing</th></tr>';
+    r.aggrRes.forEach(function(a) {
+      html += '<tr><td>' + a.namn + '</td><td class="num">' + fmt(a.h_ar) + ' h</td><td class="num">' + fmt(a.kostn_bef) + '</td><td class="num">' + fmt(a.kostn_ny) + '</td><td class="num">' + fmt(a.kostn_bef-a.kostn_ny) + '</td></tr>';
+    });
+    html += '</table></div>';
+  }
+
+  // Detaljerad tabell
+  html += '<div class="card"><div class="card-title">Detaljerad redovisning</div>';
+  html += '<table class="res-table">';
+  html += '<tr><th>Post</th><th>' + ben_bef + ' kWh/år</th><th>' + ben_bef + ' kr/år</th><th>' + ben_ny + ' kWh/år</th><th>' + ben_ny + ' kr/år</th></tr>';
+  html += '<tr><td>Elenergi</td><td class="num">' + fmt(r.tot_el_bef) + '</td><td class="num">' + fmt(r.tot_el_bef*r.elpris) + '</td><td class="num">' + fmt(r.tot_el_ny) + '</td><td class="num">' + fmt(r.tot_el_ny*r.elpris) + '</td></tr>';
+  html += '<tr><td>Värmeenergi</td><td class="num">' + fmt(r.tot_vp_bef) + '</td><td class="num">' + fmt(r.tot_vp_bef*r.vpris) + '</td><td class="num">' + fmt(r.tot_vp_ny) + '</td><td class="num">' + fmt(r.tot_vp_ny*r.vpris) + '</td></tr>';
+  html += '<tr class="subtot"><td>Driftkostnad/år</td><td class="num">–</td><td class="num">' + fmt(r.kostn_bef_tot) + '</td><td class="num">–</td><td class="num">' + fmt(r.kostn_ny_tot) + '</td></tr>';
+  html += '<tr><td>LCCE</td><td class="num">–</td><td class="num">' + fmt(r.lcce_bef_tot) + '</td><td class="num">–</td><td class="num">' + fmt(r.lcce_ny_tot) + '</td></tr>';
+  html += '<tr><td>Åtgärdskostnad</td><td colspan="2" class="num">' + fmt(r.atg_bef) + ' kr</td><td colspan="2" class="num">' + fmt(r.atg_ny) + ' kr</td></tr>';
+  html += '<tr class="tot"><td>Totalkostnad</td><td colspan="2" class="num">' + fmt(r.lcce_bef_tot+r.atg_bef) + ' kr</td><td colspan="2" class="num">' + fmt(r.lcce_ny_tot+r.atg_ny) + ' kr</td></tr>';
+  html += '</table></div>';
+
+  // Besparing
+  html += '<div class="card"><div class="card-title">Lönsamhet</div>';
+  html += '<div class="row"><label>Besparing driftkostnad/år</label><span style="font-weight:700;color:#28a745">' + fmt(besparing) + ' kr/år</span></div>';
+  html += '<div class="row"><label>Merkostnad nytt aggregat</label><span style="font-weight:700">' + fmt(r.atg_ny - r.atg_bef) + ' kr</span></div>';
+  html += '<div class="row"><label>Pay-off tid</label><span style="font-weight:700;font-size:18px;color:' + (payoffOk&&r.payoff<15?'#28a745':'#e0a000') + '">' + (payoffOk?fmtDec(r.payoff,1)+' år':'–') + '</span></div>';
+  html += '</div>';
+
+  document.getElementById('res-content').innerHTML = html;
+}
+</script>
+</body>
+</html>
